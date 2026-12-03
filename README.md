@@ -5,8 +5,9 @@ atau ingin ditonton. Proyek ini dibuat untuk UTS Pemrograman Mobile.
 
 ## Identitas
 
-| Nama Lengkap | NIM | Kelas |
-| ------------ | --- | ----- |
+| Nama Lengkap      | NIM          | Kelas    |
+| ----------------- | ------------ | -------- |
+| Akhmad Alvan Hani | 103082400009 | SE 07-02 |
 
 ## Tangkapan Layar
 
