@@ -87,7 +87,7 @@ class _FormFilmState extends State<FormFilm> {
           'Judul minimal 2 karakter.',
           backgroundColor: Colors.red.shade800,
           colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
         );
       }
       return;

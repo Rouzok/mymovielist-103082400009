@@ -43,7 +43,7 @@ class _HomePageState extends State<HomePage> {
       'Film berhasil ditambahkan.',
       backgroundColor: Colors.green.shade800,
       colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM,
+      snackPosition: SnackPosition.TOP,
     );
   }
 

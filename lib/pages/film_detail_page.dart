@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../controllers/film_controller.dart';
 import '../models/film.dart';
+import 'kamera_page.dart';
 
 class FilmDetailPage extends StatelessWidget {
   const FilmDetailPage({super.key, required this.idFilm});
@@ -16,6 +17,17 @@ class FilmDetailPage extends StatelessWidget {
     final c = Get.find<FilmController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Film')),
+      floatingActionButton: Obx(
+        () => c.daftarFilm.any((film) => film.id == idFilm)
+            ? FloatingActionButton(
+                heroTag: 'poster-film',
+                tooltip: 'Ambil foto poster',
+                onPressed: () =>
+                    Get.to<void>(() => KameraFilmPage(idFilm: idFilm)),
+                child: const Icon(Icons.camera_alt_outlined),
+              )
+            : const SizedBox.shrink(),
+      ),
       body: SafeArea(
         child: Obx(() {
           final film = c.daftarFilm.firstWhereOrNull(
@@ -50,7 +62,7 @@ class FilmDetailPage extends StatelessWidget {
         .formatFullDate(film.tglTonton);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
