@@ -19,7 +19,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tabAktif = 0;
-  final filmController = FilmController();
+  late final filmController = FilmController(widget.daftarFilm);
 
   void showAddBar() {
     ScaffoldMessenger.of(context)
@@ -51,7 +51,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final daftarFilm = [...widget.daftarFilm, ...filmController.daftarFilm];
+    final daftarFilm = filmController.daftarFilm;
 
     return Scaffold(
       body: SafeArea(
@@ -60,7 +60,12 @@ class _HomePageState extends State<HomePage> {
           index: tabAktif,
           children: [
             BerandaPage(daftarFilm: daftarFilm),
-            FilmListPage(daftarFilm: daftarFilm),
+            FilmListPage(
+              daftarFilm: daftarFilm,
+              onPerbaruiFilm: (film) =>
+                  setState(() => filmController.updateFilm(film)),
+              onHapusFilm: (id) => setState(() => filmController.hapusFilm(id)),
+            ),
             const ProfilPage(),
           ],
         ),

@@ -2,20 +2,42 @@ import 'package:flutter/material.dart';
 
 import '../models/film.dart';
 
-class DialogTambahFilm extends StatefulWidget {
+class DialogTambahFilm extends StatelessWidget {
   const DialogTambahFilm({super.key});
 
   @override
-  State<DialogTambahFilm> createState() => _DialogTambahFilmState();
+  Widget build(BuildContext context) {
+    return FormFilm(
+      tataLetak: (isian, aksi) => AlertDialog(
+        title: const Text('Tambah Film'),
+        scrollable: true,
+        content: isian,
+        actions: aksi,
+      ),
+    );
+  }
 }
 
-class _DialogTambahFilmState extends State<DialogTambahFilm> {
+class FormFilm extends StatefulWidget {
+  const FormFilm({super.key, this.film, required this.tataLetak});
+
+  final Film? film;
+  final Widget Function(Widget isian, List<Widget> aksi) tataLetak;
+
+  @override
+  State<FormFilm> createState() => _FormFilmState();
+}
+
+class _FormFilmState extends State<FormFilm> {
   final kunciForm = GlobalKey<FormState>();
-  final pengendaliJudul = TextEditingController();
-  final pengendaliCatatan = TextEditingController();
-  FilmGenres genre = FilmGenres.action;
-  double rating = 5.0;
-  DateTime tanggalTonton = DateUtils.dateOnly(DateTime.now());
+  late final pengendaliJudul = TextEditingController(text: widget.film?.judul);
+  late final pengendaliCatatan = TextEditingController(
+    text: widget.film?.catatan,
+  );
+  late FilmGenres genre = widget.film?.genre ?? FilmGenres.action;
+  late double rating = widget.film?.rating ?? 5.0;
+  late DateTime tanggalTonton =
+      widget.film?.tglTonton ?? DateUtils.dateOnly(DateTime.now());
 
   @override
   void dispose() {
@@ -42,14 +64,16 @@ class _DialogTambahFilmState extends State<DialogTambahFilm> {
   void simpan() {
     if (!kunciForm.currentState!.validate()) return;
 
+    final filmLama = widget.film;
     Navigator.of(context).pop(
       Film(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        id: filmLama?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
         judul: pengendaliJudul.text.trim(),
         genre: genre,
         rating: rating,
         tglTonton: tanggalTonton,
         catatan: pengendaliCatatan.text.trim(),
+        posterPath: filmLama?.posterPath,
       ),
     );
   }
@@ -59,10 +83,8 @@ class _DialogTambahFilmState extends State<DialogTambahFilm> {
     final teksTanggal = MaterialLocalizations.of(context)
         .formatMediumDate(tanggalTonton);
 
-    return AlertDialog(
-      title: const Text('Tambah Film'),
-      scrollable: true,
-      content: Form(
+    return widget.tataLetak(
+      Form(
         key: kunciForm,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,12 +134,15 @@ class _DialogTambahFilmState extends State<DialogTambahFilm> {
           ],
         ),
       ),
-      actions: [
+      [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('BATAL'),
         ),
-        FilledButton(onPressed: simpan, child: const Text('SIMPAN')),
+        FilledButton(
+          onPressed: simpan,
+          child: Text(widget.film == null ? 'SIMPAN' : 'PERBARUI'),
+        ),
       ],
     );
   }
