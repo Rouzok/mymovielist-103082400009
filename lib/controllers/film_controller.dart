@@ -1,10 +1,13 @@
+import 'package:get/get.dart';
+
 import '../models/film.dart';
 
-class FilmController {
+class FilmController extends GetxController {
   FilmController([Iterable<Film> filmAwal = const []])
-    : daftarFilm = List.of(filmAwal);
+    : daftarFilm = filmAwal.toList().obs;
 
-  final List<Film> daftarFilm;
+  final RxList<Film> daftarFilm;
+  final filterGenre = ''.obs;
 
   void tambahFilm(Film film) {
     daftarFilm.add(film);
@@ -17,5 +20,17 @@ class FilmController {
 
   void hapusFilm(String id) {
     daftarFilm.removeWhere((film) => film.id == id);
+  }
+
+  void setPosterPath(String id, String? path) {
+    final film = daftarFilm.firstWhereOrNull((film) => film.id == id);
+    if (film == null) return;
+
+    film.posterPath = path;
+    daftarFilm.refresh();
+  }
+
+  void gantiFilter(String genre) {
+    filterGenre.value = genre;
   }
 }

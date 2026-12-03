@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});
@@ -28,6 +29,7 @@ class _ProfilPageState extends State<ProfilPage> {
     (_) => TextEditingController(),
   );
   List<String> biodataTersimpan = List.filled(kolomBiodata.length, '');
+  final adaPerubahan = false.obs;
 
   List<String> get isian =>
       pengendali.map((kolom) => kolom.text.trim()).toList();
@@ -41,7 +43,8 @@ class _ProfilPageState extends State<ProfilPage> {
   }
 
   void simpanBiodata() {
-    setState(() => biodataTersimpan = isian);
+    biodataTersimpan = isian;
+    adaPerubahan.value = false;
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -70,14 +73,16 @@ class _ProfilPageState extends State<ProfilPage> {
                   prefixIcon: Icon(kolom.ikon),
                   border: const OutlineInputBorder(),
                 ),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) {
+                  adaPerubahan.value = !listEquals(isian, biodataTersimpan);
+                },
               ),
             ),
-          FilledButton(
-            onPressed: listEquals(isian, biodataTersimpan)
-                ? null
-                : simpanBiodata,
-            child: const Text('Simpan'),
+          Obx(
+            () => FilledButton(
+              onPressed: adaPerubahan.value ? simpanBiodata : null,
+              child: const Text('Simpan'),
+            ),
           ),
         ],
       ),

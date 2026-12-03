@@ -1,69 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/film_controller.dart';
 import '../models/film.dart';
 import '../widgets/chip_filter.dart';
 import '../widgets/kartu_film.dart';
 import 'film_detail_page.dart';
 import 'film_edit_page.dart';
 
-class FilmListPage extends StatefulWidget {
-  const FilmListPage({
-    super.key,
-    required this.daftarFilm,
-    required this.onPerbaruiFilm,
-    required this.onHapusFilm,
-  });
+class FilmListPage extends StatelessWidget {
+  const FilmListPage({super.key});
 
-  final List<Film> daftarFilm;
-  final ValueChanged<Film> onPerbaruiFilm;
-  final ValueChanged<String> onHapusFilm;
+  Future<void> bukaEdit(
+    BuildContext context,
+    FilmController c,
+    Film film,
+  ) async {
+    if (Get.isSnackbarOpen) await Get.closeCurrentSnackbar();
+    if (!context.mounted) return;
+    final filmBaru = await Get.to<Film>(() => FilmEditPage(idFilm: film.id));
+    if (!context.mounted || filmBaru == null) return;
 
-  @override
-  State<FilmListPage> createState() => _FilmListPageState();
-}
-
-class _FilmListPageState extends State<FilmListPage> {
-  FilmGenres? genreAktif;
-
-  Future<void> bukaEdit(Film film) async {
-    final filmBaru = await Get.to<Film>(() => FilmEditPage(film: film));
-    if (!mounted || filmBaru == null) return;
-
-    widget.onPerbaruiFilm(filmBaru);
+    c.updateFilm(filmBaru);
+    Get.snackbar(
+      'Film diperbarui',
+      'Perubahan film berhasil disimpan.',
+      backgroundColor: Colors.blue.shade800,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.TOP,
+    );
   }
 
-  Future<void> konfirmasiHapus(Film film) async {
-    final disetujui = await showDialog<bool>(
-      context: context,
-      builder: (konteksDialog) => AlertDialog(
+  Future<void> konfirmasiHapus(
+    BuildContext context,
+    FilmController c,
+    Film film,
+  ) async {
+    if (Get.isSnackbarOpen) await Get.closeCurrentSnackbar();
+    if (!context.mounted) return;
+
+    final disetujui = await Get.dialog<bool>(
+      AlertDialog(
         title: Text('Hapus film ${film.judul}?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(konteksDialog).pop(false),
+            onPressed: () => Get.back<bool>(result: false),
             child: const Text('BATAL'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(konteksDialog).pop(true),
+            onPressed: () => Get.back<bool>(result: true),
             child: const Text('OK'),
           ),
         ],
       ),
     );
-    if (!mounted || disetujui != true) return;
+    if (!context.mounted || disetujui != true) return;
 
-    widget.onHapusFilm(film.id);
+    c.hapusFilm(film.id);
     Get.snackbar(
       'Film dihapus',
       '${film.judul} dihapus dari daftar.',
-      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.brown.shade700,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.TOP,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final filmTampil = widget.daftarFilm
-        .where((film) => genreAktif == null || film.genre == genreAktif)
+    final c = Get.find<FilmController>();
+    return Obx(() => bangunDaftar(context, c));
+  }
+
+  Widget bangunDaftar(BuildContext context, FilmController c) {
+    final genreAktif = c.filterGenre.value;
+    final filmTampil = c.daftarFilm
+        .where((film) => genreAktif.isEmpty || film.genre.label == genreAktif)
         .toList();
 
     return Column(
@@ -86,8 +98,8 @@ class _FilmListPageState extends State<FilmListPage> {
                   padding: const EdgeInsets.only(right: 8),
                   child: ChipFilter(
                     genre: genre,
-                    aktif: genreAktif == genre,
-                    onPilih: () => setState(() => genreAktif = genre),
+                    aktif: genreAktif == (genre?.label ?? ''),
+                    onPilih: () => c.gantiFilter(genre?.label ?? ''),
                   ),
                 ),
             ],
@@ -104,9 +116,10 @@ class _FilmListPageState extends State<FilmListPage> {
                 final film = filmTampil[indeks];
                 return KartuFilm(
                   film: film,
-                  onKetuk: () => Get.to<void>(() => FilmDetailPage(film: film)),
-                  onTekanLama: () => bukaEdit(film),
-                  onKetukGanda: () => konfirmasiHapus(film),
+                  onKetuk: () =>
+                      Get.to<void>(() => FilmDetailPage(idFilm: film.id)),
+                  onTekanLama: () => bukaEdit(context, c, film),
+                  onKetukGanda: () => konfirmasiHapus(context, c, film),
                 );
               },
             ),

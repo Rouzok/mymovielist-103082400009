@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../models/film.dart';
 
@@ -34,10 +35,11 @@ class _FormFilmState extends State<FormFilm> {
   late final pengendaliCatatan = TextEditingController(
     text: widget.film?.catatan,
   );
-  late FilmGenres genre = widget.film?.genre ?? FilmGenres.action;
-  late double rating = widget.film?.rating ?? 5.0;
-  late DateTime tanggalTonton =
-      widget.film?.tglTonton ?? DateUtils.dateOnly(DateTime.now());
+  late final genre = (widget.film?.genre ?? FilmGenres.action).obs;
+  late final rating = (widget.film?.rating ?? 5.0).obs;
+  late final tanggalTonton =
+      (widget.film?.tglTonton ?? DateUtils.dateOnly(DateTime.now())).obs;
+  bool sedangMenutup = false;
 
   @override
   void dispose() {
@@ -49,7 +51,7 @@ class _FormFilmState extends State<FormFilm> {
   Future<void> pilihTanggal() async {
     final tanggal = await showDatePicker(
       context: context,
-      initialDate: tanggalTonton,
+      initialDate: tanggalTonton.value,
       firstDate: DateTime(1900),
       lastDate: DateTime(2100, 12, 31),
       helpText: 'Pilih tanggal tonton',
@@ -58,20 +60,46 @@ class _FormFilmState extends State<FormFilm> {
     );
     if (!mounted || tanggal == null) return;
 
-    setState(() => tanggalTonton = tanggal);
+    tanggalTonton.value = tanggal;
+  }
+
+  Future<void> tutupForm([Film? film]) async {
+    if (sedangMenutup) return;
+    sedangMenutup = true;
+    if (Get.isSnackbarOpen) {
+      await Get.closeCurrentSnackbar();
+      // Beri waktu antrean GetX untuk melepas snackbar yang sudah ditutup.
+      await Future<void>.delayed(Duration.zero);
+    }
+    if (!mounted) return;
+
+    sedangMenutup = false;
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      Get.back<Film>(result: film);
+    }
   }
 
   void simpan() {
-    if (!kunciForm.currentState!.validate()) return;
-
+    if (!kunciForm.currentState!.validate()) {
+      if (!Get.isSnackbarOpen) {
+        Get.snackbar(
+          'Judul tidak valid',
+          'Judul minimal 2 karakter.',
+          backgroundColor: Colors.red.shade800,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+      return;
+    }
     final filmLama = widget.film;
-    Navigator.of(context).pop(
+    tutupForm(
       Film(
         id: filmLama?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
         judul: pengendaliJudul.text.trim(),
-        genre: genre,
-        rating: rating,
-        tglTonton: tanggalTonton,
+        genre: genre.value,
+        rating: rating.value,
+        tglTonton: tanggalTonton.value,
         catatan: pengendaliCatatan.text.trim(),
         posterPath: filmLama?.posterPath,
       ),
@@ -79,9 +107,11 @@ class _FormFilmState extends State<FormFilm> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(bangunForm);
+
+  Widget bangunForm() {
     final teksTanggal = MaterialLocalizations.of(context)
-        .formatMediumDate(tanggalTonton);
+        .formatMediumDate(tanggalTonton.value);
 
     return widget.tataLetak(
       Form(
@@ -107,24 +137,24 @@ class _FormFilmState extends State<FormFilm> {
               maxLines: 3,
             ),
             DropdownButtonFormField<FilmGenres>(
-              initialValue: genre,
+              initialValue: genre.value,
               decoration: const InputDecoration(labelText: 'Genre'),
               items: [
                 for (final pilihan in FilmGenres.values)
                   DropdownMenuItem(value: pilihan, child: Text(pilihan.label)),
               ],
               onChanged: (pilihan) {
-                if (pilihan != null) setState(() => genre = pilihan);
+                if (pilihan != null) genre.value = pilihan;
               },
             ),
             const SizedBox(height: 16),
-            Text('Rating: ${rating.toStringAsFixed(1)}'),
+            Text('Rating: ${rating.value.toStringAsFixed(1)}'),
             Slider(
-              value: rating,
+              value: rating.value,
               max: 10,
               divisions: 20,
-              label: rating.toStringAsFixed(1),
-              onChanged: (nilai) => setState(() => rating = nilai),
+              label: rating.value.toStringAsFixed(1),
+              onChanged: (nilai) => rating.value = nilai,
             ),
             OutlinedButton.icon(
               onPressed: pilihTanggal,
@@ -135,10 +165,7 @@ class _FormFilmState extends State<FormFilm> {
         ),
       ),
       [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('BATAL'),
-        ),
+        TextButton(onPressed: () => tutupForm(), child: const Text('BATAL')),
         FilledButton(
           onPressed: simpan,
           child: Text(widget.film == null ? 'SIMPAN' : 'PERBARUI'),

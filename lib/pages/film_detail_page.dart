@@ -1,16 +1,36 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/film_controller.dart';
 import '../models/film.dart';
 
 class FilmDetailPage extends StatelessWidget {
-  const FilmDetailPage({super.key, required this.film});
+  const FilmDetailPage({super.key, required this.idFilm});
 
-  final Film film;
+  final String idFilm;
 
   @override
   Widget build(BuildContext context) {
+    final c = Get.find<FilmController>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail Film')),
+      body: SafeArea(
+        child: Obx(() {
+          final film = c.daftarFilm.firstWhereOrNull(
+            (film) => film.id == idFilm,
+          );
+          if (film == null) {
+            return const Center(child: Text('Film tidak ditemukan.'));
+          }
+          return bangunDetail(context, film);
+        }),
+      ),
+    );
+  }
+
+  Widget bangunDetail(BuildContext context, Film film) {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
     final lokasiPoster = film.posterPath;
@@ -29,80 +49,75 @@ class FilmDetailPage extends StatelessWidget {
     final tanggal = MaterialLocalizations.of(context)
         .formatFullDate(film.tglTonton);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Film')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 240,
-                child: lokasiPoster == null || lokasiPoster.trim().isEmpty
-                    ? posterKosong
-                    : Image.file(
-                        File(lokasiPoster),
-                        fit: BoxFit.contain,
-                        semanticLabel: 'Poster ${film.judul}',
-                        errorBuilder: (_, _, _) => posterKosong,
-                      ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(film.judul, style: tema.textTheme.headlineMedium),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Chip(
-                label: Text(film.genre.label),
-                backgroundColor: warna.secondaryContainer,
-                labelStyle: TextStyle(color: warna.onSecondaryContainer),
-              ),
-            ),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ExcludeSemantics(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var indeks = 0; indeks < 5; indeks++)
-                        Icon(switch (ratingBintang - indeks * 2) {
-                          >= 2 => Icons.star,
-                          1 => Icons.star_half,
-                          _ => Icons.star_border,
-                        }, color: warna.primary),
-                    ],
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            height: 240,
+            child: lokasiPoster == null || lokasiPoster.trim().isEmpty
+                ? posterKosong
+                : Image.file(
+                    File(lokasiPoster),
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Poster ${film.judul}',
+                    errorBuilder: (_, _, _) => posterKosong,
                   ),
-                ),
-                Text('Rating: ${film.rating.toStringAsFixed(1)}/10'),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text('Tanggal Tonton: $tanggal'),
-            const SizedBox(height: 16),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Catatan', style: tema.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      film.catatan.trim().isEmpty
-                          ? 'Belum ada catatan.'
-                          : film.catatan,
-                    ),
-                  ],
-                ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(film.judul, style: tema.textTheme.headlineMedium),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Chip(
+            label: Text(film.genre.label),
+            backgroundColor: warna.secondaryContainer,
+            labelStyle: TextStyle(color: warna.onSecondaryContainer),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var indeks = 0; indeks < 5; indeks++)
+                    Icon(switch (ratingBintang - indeks * 2) {
+                      >= 2 => Icons.star,
+                      1 => Icons.star_half,
+                      _ => Icons.star_border,
+                    }, color: warna.primary),
+                ],
               ),
             ),
+            Text('Rating: ${film.rating.toStringAsFixed(1)}/10'),
           ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Text('Tanggal Tonton: $tanggal'),
+        const SizedBox(height: 16),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Catatan', style: tema.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(
+                  film.catatan.trim().isEmpty
+                      ? 'Belum ada catatan.'
+                      : film.catatan,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../controllers/film_controller.dart';
 import '../models/film.dart';
 import '../utils/statistik.dart';
 
 class BerandaPage extends StatelessWidget {
-  const BerandaPage({super.key, required this.daftarFilm});
-
-  final List<Film> daftarFilm;
+  const BerandaPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final c = Get.find<FilmController>();
+    return Obx(() => bangunBeranda(context, c.daftarFilm));
+  }
+
+  Widget bangunBeranda(BuildContext context, List<Film> daftarFilm) {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
     final daftarTerurut = [...daftarFilm]

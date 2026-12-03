@@ -9,17 +9,15 @@ import 'film_list_page.dart';
 import 'profil_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.daftarFilm = const <Film>[]});
-
-  final List<Film> daftarFilm;
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  int tabAktif = 0;
-  late final filmController = FilmController(widget.daftarFilm);
+  final tabAktif = 0.obs;
+  final c = Get.find<FilmController>();
 
   void showAddBar() {
     ScaffoldMessenger.of(context)
@@ -33,13 +31,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> bukaDialogTambah() async {
-    final film = await showDialog<Film>(
-      context: context,
-      builder: (_) => const DialogTambahFilm(),
-    );
+    if (Get.isSnackbarOpen) await Get.closeCurrentSnackbar();
+    if (!mounted) return;
+
+    final film = await Get.dialog<Film>(const DialogTambahFilm());
     if (!mounted || film == null) return;
 
-    setState(() => filmController.tambahFilm(film));
+    c.tambahFilm(film);
     Get.snackbar(
       'Berhasil',
       'Film berhasil ditambahkan.',
@@ -50,27 +48,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final daftarFilm = filmController.daftarFilm;
+  Widget build(BuildContext context) => Obx(bangunHalaman);
 
+  Widget bangunHalaman() {
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
-          index: tabAktif,
-          children: [
-            BerandaPage(daftarFilm: daftarFilm),
-            FilmListPage(
-              daftarFilm: daftarFilm,
-              onPerbaruiFilm: (film) =>
-                  setState(() => filmController.updateFilm(film)),
-              onHapusFilm: (id) => setState(() => filmController.hapusFilm(id)),
-            ),
-            const ProfilPage(),
-          ],
+          index: tabAktif.value,
+          children: const [BerandaPage(), FilmListPage(), ProfilPage()],
         ),
       ),
-      floatingActionButton: tabAktif == 1
+      floatingActionButton: tabAktif.value == 1
           ? FloatingActionButton(
               tooltip: 'Tambah film',
               onPressed: showAddBar,
@@ -78,10 +67,10 @@ class _HomePageState extends State<HomePage> {
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tabAktif,
+        selectedIndex: tabAktif.value,
         onDestinationSelected: (indeks) {
           FocusManager.instance.primaryFocus?.unfocus();
-          setState(() => tabAktif = indeks);
+          tabAktif.value = indeks;
         },
         destinations: const [
           NavigationDestination(
