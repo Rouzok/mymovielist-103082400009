@@ -7,27 +7,20 @@ import 'peta_page.dart';
 class LokasiPage extends StatefulWidget {
   const LokasiPage({super.key})
     : memilih = false,
-      hanyaBioskop = false,
       simpanBaru = true;
 
-  const LokasiPage._pilih({
-    required this.hanyaBioskop,
-    required this.simpanBaru,
-  }) : memilih = true;
+  const LokasiPage._pilih({required this.simpanBaru}) : memilih = true;
 
   final bool memilih;
-  final bool hanyaBioskop;
   final bool simpanBaru;
 
   static Future<Lokasi?> pilih(
     BuildContext context, {
-    bool hanyaBioskop = false,
     bool simpanBaru = true,
   }) => Navigator.push<Lokasi>(
     context,
     MaterialPageRoute(
-      builder: (_) =>
-          LokasiPage._pilih(hanyaBioskop: hanyaBioskop, simpanBaru: simpanBaru),
+      builder: (_) => LokasiPage._pilih(simpanBaru: simpanBaru),
     ),
   );
 
@@ -66,11 +59,7 @@ class _LokasiState extends State<LokasiPage> {
   }
 
   Future<void> buka({int? id, Lokasi? awal}) async {
-    final lokasi = await bukaPeta(
-      context,
-      awal: awal,
-      hanyaBioskop: widget.hanyaBioskop,
-    );
+    final lokasi = await bukaPeta(context, awal: awal);
     if (mounted && lokasi != null) {
       if (widget.simpanBaru) {
         await ubah(() => db.simpan(lokasi, id: id), pilihan: lokasi);
@@ -106,9 +95,7 @@ class _LokasiState extends State<LokasiPage> {
     child: Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.hanyaBioskop
-              ? 'Pilih Bioskop'
-              : widget.memilih
+          widget.memilih
               ? 'Pilih Lokasi Tersimpan'
               : 'Lokasi Menonton',
         ),
@@ -116,7 +103,7 @@ class _LokasiState extends State<LokasiPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: sibuk ? null : () => buka(),
         icon: const Icon(Icons.add),
-        label: Text(widget.hanyaBioskop ? 'Tambah bioskop' : 'Tambah lokasi'),
+        label: const Text('Tambah lokasi'),
       ),
       body: FutureBuilder(
         future: daftar ??= db.tersimpan(),
@@ -132,16 +119,10 @@ class _LokasiState extends State<LokasiPage> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final lokasi = snapshot.requireData
-              .where((row) => !widget.hanyaBioskop || row.lokasi.osm != null)
-              .toList();
+          final lokasi = snapshot.requireData;
           if (lokasi.isEmpty) {
-            return Center(
-              child: Text(
-                widget.hanyaBioskop
-                    ? 'Belum ada bioskop tersimpan.'
-                    : 'Belum ada lokasi tersimpan.',
-              ),
+            return const Center(
+              child: Text('Belum ada lokasi tersimpan.'),
             );
           }
           return ListView.builder(

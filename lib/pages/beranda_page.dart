@@ -1,5 +1,3 @@
-import 'lokasi_page.dart';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -10,8 +8,6 @@ import 'rekomendasi_page.dart';
 
 class BerandaPage extends StatelessWidget {
   const BerandaPage({super.key});
-
-  // final VoidCallback? bukaReview;
 
   @override
   Widget build(BuildContext context) {
@@ -96,14 +92,6 @@ class BerandaPage extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: OutlinedButton.icon(
-            onPressed: () => Get.to<void>(() => const LokasiPage()),
-            icon: const Icon(Icons.place_outlined),
-            label: const Text('Lokasi Menonton'),
-          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),

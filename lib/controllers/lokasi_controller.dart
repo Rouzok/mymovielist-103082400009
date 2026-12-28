@@ -49,12 +49,7 @@ class LokasiController {
     return rows.isEmpty ? null : Lokasi.dari(rows.single);
   }
 
-  Future<void> ulasan(
-    String id,
-    String judul,
-    Lokasi? titik,
-    String jenis,
-  ) async {
+  Future<void> ulasan(String id, Lokasi? titik, String jenis) async {
     final db = await helper.db();
     if (titik == null) {
       await db.delete(tabel, where: 'ulasanId=?', whereArgs: [id]);
@@ -62,7 +57,6 @@ class LokasiController {
       await db.insert(tabel, {
         ...titik.kolom(),
         'ulasanId': id,
-        'judulUlasan': judul,
         'jenisTempat': jenis,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }

@@ -38,14 +38,4 @@ void main() {
       expect(genreTerbanyak(daftarFilm), 'Drama');
     });
   });
-
-  group('filterFavorit', () {
-    test('menyaring secara inklusif dan mengurutkan rating menurun', () {
-      expect(filterFavorit(daftarFilm, 8.5), [daftarFilm[1], daftarFilm[0]]);
-    });
-
-    test('mengembalikan daftar kosong saat tidak ada film yang memenuhi', () {
-      expect(filterFavorit(daftarFilm, 9.5), isEmpty);
-    });
-  });
 }

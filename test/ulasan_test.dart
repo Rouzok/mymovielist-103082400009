@@ -242,6 +242,16 @@ void main() {
     expect(hasil!.toMap().keys, isNot(contains('createdAt')));
   });
 
+  test('Edit ulasan publik memerlukan ID dokumen', () async {
+    const ulasan = Ulasan(
+      judul: 'Langit',
+      namaPengulas: 'Awan',
+      rating: 8,
+      ulasan: 'Bagus',
+    );
+    await expectLater(UlasanController().simpan(ulasan), throwsArgumentError);
+  });
+
   test('Dokumen tanpa pemilik tetap terbaca tanpa akses kelola', () {
     final ulasan = Ulasan.fromMap('film7', {
       'judul': 'Langit',

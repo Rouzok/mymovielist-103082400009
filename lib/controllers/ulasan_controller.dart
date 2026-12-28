@@ -97,27 +97,16 @@ class UlasanController {
   }
 
   Future<void> simpan(Ulasan data) async {
+    final id = data.id;
+    if (id == null) throw ArgumentError.notNull('data.id');
     final user = await pengguna();
-    final doc = koleksi.doc(data.id);
-    if (data.id == null) {
-      await doc.set({
-        ...data.toMap(),
-        'ownerId': user.uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } else {
-      await koleksi.firestore.runTransaction((txn) async {
-        final lama = await txn.get(doc);
-        _wajibPemilik(lama, user);
-        txn.update(doc, _perubahan(data));
-      });
-    }
-    await LokasiController().ulasan(
-      doc.id,
-      data.judul,
-      data.lokasi,
-      data.jenis,
-    );
+    final doc = koleksi.doc(id);
+    await koleksi.firestore.runTransaction((txn) async {
+      final lama = await txn.get(doc);
+      _wajibPemilik(lama, user);
+      txn.update(doc, _perubahan(data));
+    });
+    await LokasiController().ulasan(id, data.lokasi, data.jenis);
   }
 
   Future<void> hapus(String id) async {
@@ -130,6 +119,6 @@ class UlasanController {
       txn.delete(doc);
     });
     await FilmHelper().lupakanUlasanPublik(id);
-    await LokasiController().ulasan(id, '', null, 'none');
+    await LokasiController().ulasan(id, null, 'none');
   }
 }
