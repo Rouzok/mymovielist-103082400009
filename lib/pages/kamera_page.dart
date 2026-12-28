@@ -172,7 +172,7 @@ class _KameraFilmPageState extends State<KameraFilmPage>
     if (!mounted || disetujui != true) return;
 
     final c = Get.find<FilmController>();
-    c.setPosterPath(widget.idFilm, hasil.path);
+    if (!await c.setPosterPath(widget.idFilm, hasil.path) || !mounted) return;
     Get.back<void>();
   }
 

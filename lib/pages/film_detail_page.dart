@@ -5,16 +5,97 @@ import 'package:get/get.dart';
 
 import '../controllers/film_controller.dart';
 import '../models/film.dart';
+import '../models/lokasi.dart';
+import '../models/ulasan.dart';
+import '../widgets/form_ulasan.dart';
+import 'film_edit_page.dart';
 import 'kamera_page.dart';
+import 'peta_page.dart';
 
-class FilmDetailPage extends StatelessWidget {
+class FilmDetailPage extends StatefulWidget {
   const FilmDetailPage({super.key, required this.idFilm});
 
   final String idFilm;
 
   @override
+  State<FilmDetailPage> createState() => _FilmDetailPageState();
+}
+
+class _FilmDetailPageState extends State<FilmDetailPage> {
+  final c = Get.find<FilmController>();
+  Future<List<Lokasi>>? lokasi;
+  Future<Ulasan?>? publik;
+  bool sibuk = false;
+
+  Future<Ulasan?> bacaPublik() async {
+    final id = await c.helper.idUlasanPublik(widget.idFilm);
+    if (id == null) return null;
+    return c.ulasan.bacaPublik(id);
+  }
+
+  void muatPublik() => setState(() => publik = null);
+
+  void muatLokasi() => setState(() => lokasi = null);
+
+  void pesan(String isi) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isi)));
+
+  Future<void> bagikan(Film film, Ulasan? lama) async {
+    setState(() => sibuk = true);
+    try {
+      final tempat = await (lokasi ??= c.lokasiFilm(film.id));
+      if (!mounted) return;
+      final berhasil = await bukaBagikanUlasan(
+        context,
+        film,
+        tempat,
+        sebelumnya: lama,
+      );
+      if (!mounted) return;
+      muatPublik();
+      if (berhasil) pesan('Ulasan dibagikan ke publik.');
+    } catch (_) {
+      if (mounted) pesan('Gagal memuat lokasi review. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => sibuk = false);
+    }
+  }
+
+  Future<void> tarik(Ulasan data) async {
+    setState(() => sibuk = true);
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Tarik ulasan publik?'),
+          content: const Text('Ulasan pribadi tetap tersimpan di perangkat.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Tarik Ulasan Publik'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      await c.tarikUlasan(data.id!);
+      if (!mounted) return;
+      muatPublik();
+      pesan('Ulasan publik ditarik.');
+    } catch (_) {
+      if (mounted) pesan('Gagal menarik ulasan publik. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => sibuk = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = Get.find<FilmController>();
+    final idFilm = widget.idFilm;
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Film')),
       floatingActionButton: Obx(
@@ -124,6 +205,96 @@ class FilmDetailPage extends StatelessWidget {
                   film.catatan.trim().isEmpty
                       ? 'Belum ada catatan.'
                       : film.catatan,
+                ),
+                if (film.jenisTempat case final jenis?)
+                  Text('Tempat menonton: ${tempatMenonton[jenis]}'),
+                FutureBuilder<List<Lokasi>>(
+                  future: lokasi ??= c.lokasiFilm(film.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return TextButton(
+                        onPressed: muatLokasi,
+                        child: const Text('Gagal memuat lokasi. Coba lagi'),
+                      );
+                    }
+                    if (!snapshot.hasData) {
+                      return const LinearProgressIndicator();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final titik in snapshot.requireData)
+                          TextButton.icon(
+                            onPressed: () =>
+                                bukaPeta(context, awal: titik, baca: true),
+                            icon: const Icon(Icons.place_outlined),
+                            label: Text(titik.nama),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                OutlinedButton.icon(
+                  onPressed: sibuk
+                      ? null
+                      : () async {
+                          if (await FilmEditPage.buka(context, film) &&
+                              mounted) {
+                            muatLokasi();
+                          }
+                        },
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit Film'),
+                ),
+                FutureBuilder<Ulasan?>(
+                  future: publik ??= bacaPublik(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const LinearProgressIndicator();
+                    }
+                    if (snapshot.hasError) {
+                      return Column(
+                        children: [
+                          TextButton(
+                            onPressed: muatPublik,
+                            child: const Text(
+                              'Status publik belum terverifikasi',
+                            ),
+                          ),
+                          if (film.catatan.isNotEmpty)
+                            FilledButton.tonal(
+                              onPressed: sibuk
+                                  ? null
+                                  : () => bagikan(film, null),
+                              child: const Text('Tinjau Publikasi'),
+                            ),
+                        ],
+                      );
+                    }
+                    final data = snapshot.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (film.catatan.isNotEmpty)
+                          FilledButton.tonalIcon(
+                            onPressed: sibuk ? null : () => bagikan(film, data),
+                            icon: const Icon(Icons.share_outlined),
+                            label: Text(
+                              data == null
+                                  ? film.ulasanPublikId == null
+                                        ? 'Bagikan ke Publik'
+                                        : 'Coba Lagi'
+                                  : 'Perbarui Ulasan Publik',
+                            ),
+                          ),
+                        if (data != null)
+                          TextButton(
+                            onPressed: sibuk ? null : () => tarik(data),
+                            child: const Text('Tarik Ulasan Publik'),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
