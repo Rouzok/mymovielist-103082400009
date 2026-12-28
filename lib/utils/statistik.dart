@@ -34,12 +34,3 @@ String genreTerbanyak(List<Film> daftarFilm) {
 
   return genrePilihan.key.label;
 }
-
-List<Film> filterFavorit(List<Film> daftarFilm, double minRating) {
-  final daftarFavorit = daftarFilm
-      .where((film) => film.rating >= minRating)
-      .toList();
-
-  daftarFavorit.sort((filmA, filmB) => filmB.rating.compareTo(filmA.rating));
-  return daftarFavorit;
-}

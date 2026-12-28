@@ -10,20 +10,19 @@ Future<Lokasi?> bukaPeta(
   BuildContext context, {
   Lokasi? awal,
   bool baca = false,
-  bool hanyaBioskop = false,
 }) async {
   try {
     final semua = baca
         ? <Lokasi>[]
         : [
             for (final row in await LokasiController().tersimpan())
-              if (!hanyaBioskop || row.lokasi.osm != null) row.lokasi,
+              row.lokasi,
           ];
     if (!context.mounted) return null;
     return await Navigator.push<Lokasi>(
       context,
       MaterialPageRoute(
-        builder: (_) => PetaPage(semua, awal, baca, hanyaBioskop: hanyaBioskop),
+        builder: (_) => PetaPage(semua, awal, baca),
       ),
     );
   } catch (_) {
@@ -36,17 +35,10 @@ Future<Lokasi?> bukaPeta(
 }
 
 class PetaPage extends StatefulWidget {
-  const PetaPage(
-    this.semua,
-    this.awal,
-    this.baca, {
-    super.key,
-    this.hanyaBioskop = false,
-  });
+  const PetaPage(this.semua, this.awal, this.baca, {super.key});
   final List<Lokasi> semua;
   final Lokasi? awal;
   final bool baca;
-  final bool hanyaBioskop;
   @override
   State<PetaPage> createState() => _PetaState();
 }
@@ -135,21 +127,13 @@ class _PetaState extends State<PetaPage> {
               TextField(
                 enabled: !sibuk,
                 textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  labelText: widget.hanyaBioskop
-                      ? 'Cari bioskop'
-                      : 'Cari bioskop atau alamat',
-                  prefixIcon: const Icon(Icons.search),
+                decoration: const InputDecoration(
+                  labelText: 'Cari bioskop atau alamat',
+                  prefixIcon: Icon(Icons.search),
                 ),
                 onSubmitted: (q) {
-                  if (q.trim().isNotEmpty) {
-                    cari(() async {
-                      final lokasi = await Peta.cari(q.trim());
-                      return widget.hanyaBioskop
-                          ? lokasi.where((l) => l.osm != null).toList()
-                          : lokasi;
-                    });
-                  }
+                  final kueri = q.trim();
+                  if (kueri.isNotEmpty) cari(() => Peta.cari(kueri));
                 },
               ),
               Wrap(
@@ -177,7 +161,7 @@ class _PetaState extends State<PetaPage> {
                       widget.semua.firstOrNull?.titik ??
                       const LatLng(-6.9175, 107.6191),
                   initialZoom: l == null ? 13 : 16,
-                  onTap: widget.baca || widget.hanyaBioskop
+                  onTap: widget.baca
                       ? null
                       : (_, p) =>
                             pilih(Lokasi('', '', p.latitude, p.longitude)),

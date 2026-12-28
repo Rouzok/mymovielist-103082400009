@@ -97,7 +97,7 @@ void main() {
       expect(find.text('Film 0'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Rekomendasi Film')).dy,
-        greaterThan(tester.getTopLeft(find.text('Film Terbaru')).dy),
+        greaterThan(tester.getTopLeft(find.text('Review Terbaru')).dy),
       );
       await tester.tap(find.text('Lihat Semua'));
       await tester.pumpAndSettle();

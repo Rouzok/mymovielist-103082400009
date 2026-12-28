@@ -1,5 +1,3 @@
-import 'lokasi_page.dart';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -10,8 +8,6 @@ import 'rekomendasi_page.dart';
 
 class BerandaPage extends StatelessWidget {
   const BerandaPage({super.key});
-
-  // final VoidCallback? bukaReview;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +22,7 @@ class BerandaPage extends StatelessWidget {
       ..sort((filmA, filmB) => filmB.tglTonton.compareTo(filmA.tglTonton));
     final filmTerbaru = daftarTerurut.take(3).toList();
     final statistik = [
-      (label: 'Total Film', nilai: daftarFilm.length.toString()),
+      (label: 'Total Review', nilai: daftarFilm.length.toString()),
       (
         label: 'Rata Rating',
         nilai: hitungRataRating(daftarFilm).toStringAsFixed(2),
@@ -98,16 +94,8 @@ class BerandaPage extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: OutlinedButton.icon(
-            onPressed: () => Get.to<void>(() => const LokasiPage()),
-            icon: const Icon(Icons.place_outlined),
-            label: const Text('Lokasi Menonton'),
-          ),
-        ),
-        Padding(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-          child: Text('Film Terbaru', style: tema.textTheme.titleLarge),
+          child: Text('Review Terbaru', style: tema.textTheme.titleLarge),
         ),
         if (filmTerbaru.isEmpty)
           const Padding(
