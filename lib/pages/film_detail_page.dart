@@ -7,10 +7,95 @@ import '../controllers/film_controller.dart';
 import '../models/film.dart';
 import '../models/lokasi.dart';
 import '../models/ulasan.dart';
+import '../utils/peta.dart';
 import '../widgets/form_ulasan.dart';
 import 'film_edit_page.dart';
 import 'kamera_page.dart';
 import 'peta_page.dart';
+
+class DetailUlasanPublik extends StatefulWidget {
+  const DetailUlasanPublik({
+    super.key,
+    required this.ulasan,
+    required this.uid,
+    required this.simpan,
+  });
+
+  final Ulasan ulasan;
+  final Stream<String?> uid;
+  final Future<void> Function(Ulasan) simpan;
+
+  @override
+  State<DetailUlasanPublik> createState() => _DetailUlasanPublikState();
+}
+
+class _DetailUlasanPublikState extends State<DetailUlasanPublik> {
+  late Ulasan data = widget.ulasan;
+  bool memuatPeta = false;
+
+  Future<void> edit() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    enableDrag: false,
+    isDismissible: false,
+    builder: (_) => FormUlasan(
+      data: data,
+      simpan: (hasil) async {
+        await widget.simpan(hasil);
+        if (mounted) setState(() => data = hasil);
+      },
+    ),
+  );
+
+  Future<void> lihatBioskop(Referensi referensi) async {
+    setState(() => memuatPeta = true);
+    try {
+      final lokasi = await Peta.publik(referensi);
+      if (mounted) await bukaPeta(context, awal: lokasi, baca: true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Bioskop tidak tersedia.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => memuatPeta = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bioskop = data.jenis == 'bioskop' ? data.publik : null;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail Film')),
+      body: SafeArea(
+        child: _TataLetakDetail(
+          judul: data.judul,
+          pengulas: data.namaPengulas,
+          genre: data.genre,
+          rating: data.rating,
+          catatan: data.ulasan,
+          jenisTempat: data.jenis == 'none' ? null : data.jenis,
+          tambahan: [
+            if (bioskop != null)
+              TextButton.icon(
+                onPressed: memuatPeta ? null : () => lihatBioskop(bioskop),
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Lihat bioskop di peta'),
+              ),
+            StreamBuilder<String?>(
+              stream: widget.uid,
+              builder: (_, sesi) => widget.ulasan.milik(sesi.data)
+                  ? OutlinedButton(onPressed: edit, child: const Text('Edit'))
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class FilmDetailPage extends StatefulWidget {
   const FilmDetailPage({super.key, required this.idFilm});
@@ -123,10 +208,134 @@ class _FilmDetailPageState extends State<FilmDetailPage> {
     );
   }
 
-  Widget bangunDetail(BuildContext context, Film film) {
+  Widget bangunDetail(BuildContext context, Film film) => _TataLetakDetail(
+    judul: film.judul,
+    genre: film.genre,
+    rating: film.rating,
+    catatan: film.catatan,
+    posterPath: film.posterPath,
+    tglTonton: film.tglTonton,
+    jenisTempat: film.jenisTempat,
+    tambahan: aksiFilm(context, film),
+  );
+
+  List<Widget> aksiFilm(BuildContext context, Film film) => [
+    FutureBuilder<List<Lokasi>>(
+      future: lokasi ??= c.lokasiFilm(film.id),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return TextButton(
+            onPressed: muatLokasi,
+            child: const Text('Gagal memuat lokasi. Coba lagi'),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const LinearProgressIndicator();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final titik in snapshot.requireData)
+              TextButton.icon(
+                onPressed: () =>
+                    bukaPeta(context, awal: titik, baca: true),
+                icon: const Icon(Icons.place_outlined),
+                label: Text(titik.nama),
+              ),
+          ],
+        );
+      },
+    ),
+    OutlinedButton.icon(
+      onPressed: sibuk
+          ? null
+          : () async {
+              if (await FilmEditPage.buka(context, film) &&
+                  mounted) {
+                muatLokasi();
+              }
+            },
+      icon: const Icon(Icons.edit_outlined),
+      label: const Text('Edit Film'),
+    ),
+    FutureBuilder<Ulasan?>(
+      future: publik ??= bacaPublik(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          return Column(
+            children: [
+              TextButton(
+                onPressed: muatPublik,
+                child: const Text(
+                  'Status publik belum terverifikasi',
+                ),
+              ),
+              if (film.catatan.isNotEmpty)
+                FilledButton.tonal(
+                  onPressed: sibuk
+                      ? null
+                      : () => bagikan(film, null),
+                  child: const Text('Tinjau Publikasi'),
+                ),
+            ],
+          );
+        }
+        final data = snapshot.data;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (film.catatan.isNotEmpty)
+              FilledButton.tonalIcon(
+                onPressed: sibuk ? null : () => bagikan(film, data),
+                icon: const Icon(Icons.share_outlined),
+                label: Text(
+                  data == null
+                      ? film.ulasanPublikId == null
+                            ? 'Bagikan ke Publik'
+                            : 'Coba Lagi'
+                      : 'Perbarui Ulasan Publik',
+                ),
+              ),
+            if (data != null)
+              TextButton(
+                onPressed: sibuk ? null : () => tarik(data),
+                child: const Text('Tarik Ulasan Publik'),
+              ),
+          ],
+        );
+      },
+    ),
+  ];
+}
+
+class _TataLetakDetail extends StatelessWidget {
+  const _TataLetakDetail({
+    required this.judul,
+    required this.genre,
+    required this.rating,
+    required this.catatan,
+    required this.tambahan,
+    this.posterPath,
+    this.pengulas,
+    this.tglTonton,
+    this.jenisTempat,
+  });
+
+  final String judul, catatan;
+  final String? posterPath, pengulas, jenisTempat;
+  final FilmGenres? genre;
+  final double rating;
+  final DateTime? tglTonton;
+  final List<Widget> tambahan;
+
+  @override
+  Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
-    final lokasiPoster = film.posterPath;
+    final lokasiPoster = posterPath;
     final posterKosong = ColoredBox(
       color: warna.surfaceContainerHighest,
       child: Center(
@@ -138,9 +347,8 @@ class _FilmDetailPageState extends State<FilmDetailPage> {
         ),
       ),
     );
-    final ratingBintang = film.rating.round();
-    final tanggal = MaterialLocalizations.of(context)
-        .formatFullDate(film.tglTonton);
+    final ratingBintang = rating.round();
+    final tempat = tempatMenonton[jenisTempat];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
@@ -154,21 +362,23 @@ class _FilmDetailPageState extends State<FilmDetailPage> {
                 : Image.file(
                     File(lokasiPoster),
                     fit: BoxFit.contain,
-                    semanticLabel: 'Poster ${film.judul}',
+                    semanticLabel: 'Poster $judul',
                     errorBuilder: (_, _, _) => posterKosong,
                   ),
           ),
         ),
         const SizedBox(height: 16),
-        Text(film.judul, style: tema.textTheme.headlineMedium),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Chip(
-            label: Text(film.genre.label),
-            backgroundColor: warna.secondaryContainer,
-            labelStyle: TextStyle(color: warna.onSecondaryContainer),
+        Text(judul, style: tema.textTheme.headlineMedium),
+        if (pengulas case final nama?) Text(nama),
+        if (genre case final kategori?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Chip(
+              label: Text(kategori.label),
+              backgroundColor: warna.secondaryContainer,
+              labelStyle: TextStyle(color: warna.onSecondaryContainer),
+            ),
           ),
-        ),
         Wrap(
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -186,11 +396,15 @@ class _FilmDetailPageState extends State<FilmDetailPage> {
                 ],
               ),
             ),
-            Text('Rating: ${film.rating.toStringAsFixed(1)}/10'),
+            Text('Rating: ${rating.toStringAsFixed(1)}/10'),
           ],
         ),
-        const SizedBox(height: 8),
-        Text('Tanggal Tonton: $tanggal'),
+        if (tglTonton case final tanggal?) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Tanggal Tonton: ${MaterialLocalizations.of(context).formatFullDate(tanggal)}',
+          ),
+        ],
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
@@ -202,100 +416,10 @@ class _FilmDetailPageState extends State<FilmDetailPage> {
                 Text('Catatan', style: tema.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text(
-                  film.catatan.trim().isEmpty
-                      ? 'Belum ada catatan.'
-                      : film.catatan,
+                  catatan.trim().isEmpty ? 'Belum ada catatan.' : catatan,
                 ),
-                if (film.jenisTempat case final jenis?)
-                  Text('Tempat menonton: ${tempatMenonton[jenis]}'),
-                FutureBuilder<List<Lokasi>>(
-                  future: lokasi ??= c.lokasiFilm(film.id),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return TextButton(
-                        onPressed: muatLokasi,
-                        child: const Text('Gagal memuat lokasi. Coba lagi'),
-                      );
-                    }
-                    if (!snapshot.hasData) {
-                      return const LinearProgressIndicator();
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final titik in snapshot.requireData)
-                          TextButton.icon(
-                            onPressed: () =>
-                                bukaPeta(context, awal: titik, baca: true),
-                            icon: const Icon(Icons.place_outlined),
-                            label: Text(titik.nama),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                OutlinedButton.icon(
-                  onPressed: sibuk
-                      ? null
-                      : () async {
-                          if (await FilmEditPage.buka(context, film) &&
-                              mounted) {
-                            muatLokasi();
-                          }
-                        },
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit Film'),
-                ),
-                FutureBuilder<Ulasan?>(
-                  future: publik ??= bacaPublik(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const LinearProgressIndicator();
-                    }
-                    if (snapshot.hasError) {
-                      return Column(
-                        children: [
-                          TextButton(
-                            onPressed: muatPublik,
-                            child: const Text(
-                              'Status publik belum terverifikasi',
-                            ),
-                          ),
-                          if (film.catatan.isNotEmpty)
-                            FilledButton.tonal(
-                              onPressed: sibuk
-                                  ? null
-                                  : () => bagikan(film, null),
-                              child: const Text('Tinjau Publikasi'),
-                            ),
-                        ],
-                      );
-                    }
-                    final data = snapshot.data;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (film.catatan.isNotEmpty)
-                          FilledButton.tonalIcon(
-                            onPressed: sibuk ? null : () => bagikan(film, data),
-                            icon: const Icon(Icons.share_outlined),
-                            label: Text(
-                              data == null
-                                  ? film.ulasanPublikId == null
-                                        ? 'Bagikan ke Publik'
-                                        : 'Coba Lagi'
-                                  : 'Perbarui Ulasan Publik',
-                            ),
-                          ),
-                        if (data != null)
-                          TextButton(
-                            onPressed: sibuk ? null : () => tarik(data),
-                            child: const Text('Tarik Ulasan Publik'),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+                if (tempat != null) Text('Tempat menonton: $tempat'),
+                ...tambahan,
               ],
             ),
           ),
