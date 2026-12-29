@@ -67,6 +67,7 @@ class _DetailUlasanPublikState extends State<DetailUlasanPublik> {
   @override
   Widget build(BuildContext context) {
     final bioskop = data.jenis == 'bioskop' ? data.publik : null;
+    final lokasiPublik = data.lokasiPublik;
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Film')),
       body: SafeArea(
@@ -78,7 +79,15 @@ class _DetailUlasanPublikState extends State<DetailUlasanPublik> {
           catatan: data.ulasan,
           jenisTempat: data.jenis == 'none' ? null : data.jenis,
           tambahan: [
-            if (bioskop != null)
+            if (lokasiPublik != null) ...[
+              Text(lokasiPublik.alamat),
+              TextButton.icon(
+                onPressed: () =>
+                    bukaPeta(context, awal: lokasiPublik, baca: true),
+                icon: const Icon(Icons.map_outlined),
+                label: Text('Lihat ${lokasiPublik.nama} di peta'),
+              ),
+            ] else if (bioskop != null)
               TextButton.icon(
                 onPressed: memuatPeta ? null : () => lihatBioskop(bioskop),
                 icon: const Icon(Icons.map_outlined),

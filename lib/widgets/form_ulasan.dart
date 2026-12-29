@@ -43,7 +43,14 @@ Future<bool> bukaBagikanUlasan(
             publik: film.jenisTempat == null
                 ? sebelumnya?.publik
                 : dipilih?.osm,
-            lokasi: dipilih?.osm == null ? null : dipilih,
+            lokasi: dipilih,
+            lokasiPublik: dipilih != null &&
+                    sebelumnya?.lokasiPublik?.nama == dipilih.nama &&
+                    sebelumnya?.lokasiPublik?.alamat == dipilih.alamat &&
+                    sebelumnya?.lokasiPublik?.lat == dipilih.lat &&
+                    sebelumnya?.lokasiPublik?.lon == dipilih.lon
+                ? dipilih
+                : null,
           ),
           simpan: (data) async {
             if (!tersimpan) {
@@ -52,8 +59,10 @@ Future<bool> bukaBagikanUlasan(
             }
             try {
               await controller.ulasan.bagikanFilm(film.id, data);
-            } catch (_) {
-              throw const _PublikasiGagal();
+            } catch (error) {
+              final kode = error is FirebaseException ? error.code : null;
+              if (kode != null) debugPrint('Publikasi review gagal: $kode');
+              throw _PublikasiGagal(kode);
             } finally {
               await controller.muatFilm();
             }
@@ -64,7 +73,9 @@ Future<bool> bukaBagikanUlasan(
 }
 
 class _PublikasiGagal implements Exception {
-  const _PublikasiGagal();
+  const _PublikasiGagal(this.kode);
+
+  final String? kode;
 }
 
 class FormUlasan extends StatefulWidget {
@@ -91,7 +102,8 @@ class _FormUlasanState extends State<FormUlasan> {
   late double rating = widget.data?.rating ?? 5;
   late String jenis = widget.data?.jenis ?? 'none';
   late Referensi? publik = widget.data?.publik;
-  late Lokasi? lokasi = widget.data?.lokasi;
+  late Lokasi? lokasi = widget.data?.lokasi ?? widget.data?.lokasiPublik;
+  late bool bagikanLokasi = widget.data?.lokasiPublik != null;
   bool memuat = false;
   bool gagalMuat = false;
   bool memuatNama = false;
@@ -125,7 +137,7 @@ class _FormUlasanState extends State<FormUlasan> {
       gagalMuat = false;
     });
     try {
-      lokasi = await LokasiController().lokasiUlasan(widget.data!.id!);
+      lokasi ??= await LokasiController().lokasiUlasan(widget.data!.id!);
     } catch (_) {
       gagalMuat = true;
     }
@@ -150,6 +162,7 @@ class _FormUlasanState extends State<FormUlasan> {
           jenis: jenis,
           publik: publik,
           lokasi: lokasi,
+          lokasiPublik: bagikanLokasi && jenis != 'none' ? lokasi : null,
           genre: widget.data?.genre,
           judul: nilai['Judul film']!,
           namaPengulas: namaPublik ?? nilai['Nama samaran']!,
@@ -163,8 +176,16 @@ class _FormUlasanState extends State<FormUlasan> {
         setState(() {
           sibuk = false;
           gagalPublikasi = error is _PublikasiGagal;
-          pesan = gagalPublikasi
-              ? 'Review tersimpan di perangkat. Publikasi gagal.'
+          pesan = error is _PublikasiGagal
+              ? switch (error.kode) {
+                  'permission-denied' =>
+                    'Review tersimpan di perangkat. Firestore menolak publikasi.',
+                  'unavailable' || 'deadline-exceeded' =>
+                    'Review tersimpan di perangkat. Periksa koneksi lalu coba lagi.',
+                  final String kode =>
+                    'Review tersimpan di perangkat. Publikasi gagal ($kode).',
+                  null => 'Review tersimpan di perangkat. Publikasi gagal.',
+                }
               : widget.publikFilm
               ? 'Gagal menyimpan review di perangkat. Coba lagi.'
               : error is FirebaseException && error.code == 'permission-denied'
@@ -272,12 +293,13 @@ class _FormUlasanState extends State<FormUlasan> {
                             if (v != jenis) {
                               jenis = v!;
                               lokasi = null;
+                              bagikanLokasi = false;
                               publik = null;
                             }
                           }),
                   ),
                 if (!publikFilm &&
-                    (jenis == 'bioskop' || jenis == 'lainnya')) ...[
+                    jenis != 'none') ...[
                   OutlinedButton.icon(
                     icon: const Icon(Icons.place),
                     label: Text(lokasi?.nama ?? 'Pilih Lokasi'),
@@ -289,6 +311,7 @@ class _FormUlasanState extends State<FormUlasan> {
                             if (mounted && l != null) {
                               setState(() {
                                 lokasi = l;
+                                bagikanLokasi = false;
                                 publik = null;
                                 pesan = null;
                               });
@@ -312,6 +335,18 @@ class _FormUlasanState extends State<FormUlasan> {
                                 setState(() => publik = v ? lokasi?.osm : null),
                     ),
                 ],
+                if (jenis != 'none' && lokasi != null)
+                  SwitchListTile(
+                    title: const Text('Bagikan alamat dan titik peta'),
+                    subtitle: Text(
+                      '${lokasi!.alamat}\n'
+                      'Semua pembaca ulasan dapat melihat alamat dan koordinat ini.',
+                    ),
+                    value: bagikanLokasi,
+                    onChanged: sibuk || memuat || gagalMuat
+                        ? null
+                        : (nilai) => setState(() => bagikanLokasi = nilai),
+                  ),
                 if (gagalMuat)
                   TextButton(
                     onPressed: muat,

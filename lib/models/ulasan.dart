@@ -8,6 +8,7 @@ class Ulasan {
     this.jenis = 'none',
     this.publik,
     this.lokasi,
+    this.lokasiPublik,
     this.genre,
     required this.judul,
     required this.namaPengulas,
@@ -18,6 +19,7 @@ class Ulasan {
   final String jenis;
   final Referensi? publik;
   final Lokasi? lokasi;
+  final Lokasi? lokasiPublik;
   final FilmGenres? genre;
   final String? id;
   final String? ownerId;
@@ -30,6 +32,15 @@ class Ulasan {
 
   factory Ulasan.fromMap(String id, Map<String, dynamic> data) => Ulasan(
     id: id,
+    lokasiPublik: switch (data['lokasiPublik']) {
+      {
+        'nama': final String nama,
+        'address': final String alamat,
+        'latitude': final num lat,
+        'longitude': final num lon,
+      } => Lokasi(nama, alamat, lat.toDouble(), lon.toDouble()),
+      _ => null,
+    },
     jenis: data['jenisTempat'] ?? 'none',
     genre: FilmGenres.values
         .where((genre) => genre.name == data['genre'])
@@ -51,6 +62,14 @@ class Ulasan {
   );
 
   Map<String, Object> toMap() => {
+    if (jenis != 'none')
+      if (lokasiPublik case final titik?)
+      'lokasiPublik': {
+        'nama': titik.nama,
+        'address': titik.alamat,
+        'latitude': titik.lat,
+        'longitude': titik.lon,
+      },
     if (genre != null) 'genre': genre!.name,
     if (jenis != 'none') 'jenisTempat': jenis,
     if (jenis == 'bioskop' && publik != null)

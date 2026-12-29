@@ -32,6 +32,7 @@ class _LokasiState extends State<LokasiPage> {
   final db = LokasiController();
   Future<List<({int id, Lokasi lokasi})>>? daftar;
   bool sibuk = false;
+  Lokasi? belumTersimpan;
 
   Future<void> ubah(Future<void> Function() aksi, {Lokasi? pilihan}) async {
     setState(() => sibuk = true);
@@ -59,10 +60,14 @@ class _LokasiState extends State<LokasiPage> {
   }
 
   Future<void> buka({int? id, Lokasi? awal}) async {
-    final lokasi = await bukaPeta(context, awal: awal);
+    final lokasi = belumTersimpan ?? await bukaPeta(context, awal: awal);
     if (mounted && lokasi != null) {
       if (widget.simpanBaru) {
-        await ubah(() => db.simpan(lokasi, id: id), pilihan: lokasi);
+        if (widget.memilih) belumTersimpan = lokasi;
+        await ubah(() async {
+          await db.simpan(lokasi, id: id);
+          belumTersimpan = null;
+        }, pilihan: lokasi);
       } else {
         Navigator.pop(context, lokasi);
       }
@@ -103,7 +108,7 @@ class _LokasiState extends State<LokasiPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: sibuk ? null : () => buka(),
         icon: const Icon(Icons.add),
-        label: const Text('Tambah lokasi'),
+        label: Text(belumTersimpan == null ? 'Tambah lokasi' : 'Coba simpan lagi'),
       ),
       body: FutureBuilder(
         future: daftar ??= db.tersimpan(),

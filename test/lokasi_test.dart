@@ -3,6 +3,23 @@ import 'package:my_movie_list/models/lokasi.dart';
 import 'package:my_movie_list/models/ulasan.dart';
 
 void main() {
+  test('Alamat publik hanya dikirim setelah dipilih untuk dibagikan', () {
+    const titik = Lokasi('Bioskop Contoh', 'Jalan Contoh', -6, 107);
+    Ulasan buat(Lokasi? publik) => Ulasan(
+      jenis: 'bioskop',
+      judul: 'Senja',
+      namaPengulas: 'Awan',
+      rating: 8,
+      ulasan: 'Bagus',
+      lokasi: titik,
+      lokasiPublik: publik,
+    );
+    expect(buat(null).toMap(), isNot(contains('lokasiPublik')));
+    final dibaca = Ulasan.fromMap('1', buat(titik).toMap());
+    expect(dibaca.lokasiPublik?.alamat, titik.alamat);
+    expect(dibaca.lokasiPublik?.lat, titik.lat);
+    expect(dibaca.lokasiPublik?.lon, titik.lon);
+  });
   const pin = Lokasi(
     'Contoh',
     'Alamat pribadi',

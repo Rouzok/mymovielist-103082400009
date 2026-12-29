@@ -261,6 +261,11 @@ void main() {
         final navigator = tester.state<NavigatorState>(find.byType(Navigator));
         navigator.pop(bioskop);
         await tester.pumpAndSettle();
+        await tester.ensureVisible(tombolLokasi);
+        await tester.tap(tombolLokasi);
+        await tester.pumpAndSettle();
+        navigator.pop(bioskop);
+        await tester.pumpAndSettle();
         expect(find.text('Bioskop Baru'), findsOneWidget);
         expect(find.text('Senja'), findsOneWidget);
         expect(find.text('Ulasan pribadi'), findsOneWidget);
@@ -285,9 +290,8 @@ void main() {
         expect(controller.hasil?.judul, 'Senja');
         expect(controller.hasil?.catatan, 'Ulasan pribadi');
         expect(controller.hasil?.jenisTempat, 'bioskop');
-        expect(controller.hasil?.indeksLokasi, edit ? 1 : 0);
-        expect(controller.lokasiTersimpan?.last, bioskop);
-        expect(controller.lokasiTersimpan, hasLength(edit ? 2 : 1));
+        expect(controller.hasil?.indeksLokasi, 0);
+        expect(controller.lokasiTersimpan, [bioskop]);
       },
     );
   }

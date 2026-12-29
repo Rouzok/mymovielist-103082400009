@@ -11,7 +11,7 @@ class FilmHelper {
 
   Future<Database> db() => openDatabase(
     'film.db',
-    version: 5,
+    version: 6,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await createTable(db, version);
@@ -25,6 +25,22 @@ class FilmHelper {
       if (lama < 3) await buatLokasiTersimpan(db);
       if (lama < 4) await _buatProfil(db);
       if (lama < 5) await _buatPilihanTempat(db);
+      if (lama < 6) {
+        await db.execute('''
+        INSERT INTO $tabelTersimpan
+          (namaTempat, address, latitude, longitude, osmType, osmId, jenisTempat)
+        SELECT DISTINCT l.namaTempat, l.address, l.latitude, l.longitude,
+          l.osmType, l.osmId, l.jenisTempat
+        FROM $tabelLokasi l
+        WHERE l.filmId IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM $tabelTersimpan s
+          WHERE s.namaTempat = l.namaTempat AND s.address = l.address
+            AND s.latitude = l.latitude AND s.longitude = l.longitude
+            AND s.osmType IS l.osmType AND s.osmId IS l.osmId
+            AND s.jenisTempat = l.jenisTempat
+        )
+        ''');
+      }
     },
   );
 

@@ -4,7 +4,9 @@ service cloud.firestore {
     match /ulasan/{id} {
       function valid() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['judul', 'namaPengulas', 'rating', 'ulasan', 'createdAt', 'ownerId', 'jenisTempat', 'bioskopPublik', 'genre'])
+        return d.keys().hasOnly(['judul', 'namaPengulas', 'rating', 'ulasan', 'createdAt', 'ownerId', 'jenisTempat', 'bioskopPublik', 'genre', 'lokasiPublik'])
+          && (!('lokasiPublik' in d) || (d.get('jenisTempat', 'none') != 'none'
+            && lokasiValid(d.lokasiPublik)))
           && (!('genre' in d) || d.genre in ['action', 'drama', 'comedy', 'horror', 'sciFi'])
           && d.get('jenisTempat', 'none') in ['none','rumah','bioskop','lainnya']
           && (!('bioskopPublik' in d) || (d.jenisTempat == 'bioskop'
@@ -17,6 +19,13 @@ service cloud.firestore {
           && d.ulasan is string && d.ulasan.size() > 0
           && d.rating is number && d.rating >= 0 && d.rating <= 10;
       }
+      function lokasiValid(l) {
+        return l is map && l.keys().hasOnly(['nama', 'address', 'latitude', 'longitude'])
+          && l.nama is string && l.nama.size() > 0
+          && l.address is string && l.address.size() > 0
+          && l.latitude is number && l.latitude >= -90 && l.latitude <= 90
+          && l.longitude is number && l.longitude >= -180 && l.longitude <= 180;
+      }
       function owner() {
         return request.auth != null
           && resource.data.get('ownerId', '') == request.auth.uid;
@@ -27,7 +36,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if owner() && valid()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'judul', 'namaPengulas', 'rating', 'ulasan', 'jenisTempat', 'bioskopPublik', 'genre'
+          'judul', 'namaPengulas', 'rating', 'ulasan', 'jenisTempat', 'bioskopPublik', 'genre', 'lokasiPublik'
         ]);
       allow delete: if owner();
     }
