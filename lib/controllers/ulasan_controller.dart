@@ -83,6 +83,7 @@ class UlasanController {
     'genre': FieldValue.delete(),
     'jenisTempat': FieldValue.delete(),
     'bioskopPublik': FieldValue.delete(),
+    'lokasiPublik': FieldValue.delete(),
     ...data.toMap(),
   };
 

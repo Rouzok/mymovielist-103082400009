@@ -58,11 +58,11 @@ class _FormFilmState extends State<FormFilm> {
 
   Future<void> pilihLokasi() async {
     FocusScope.of(context).unfocus();
-    final titik = await LokasiPage.pilih(context, simpanBaru: false);
+    final titik = await LokasiPage.pilih(context);
     if (!mounted || titik == null) return;
     setState(() {
-      lokasi!.add(titik);
-      indeksLokasi = lokasi!.length - 1;
+      lokasi = [titik];
+      indeksLokasi = 0;
     });
   }
 
@@ -93,6 +93,11 @@ class _FormFilmState extends State<FormFilm> {
       return;
     }
     final filmLama = widget.film;
+    final indeks = indeksLokasi;
+    final lokasiTerpilih = [
+      if (jenis != 'none' && indeks != null && indeks >= 0 && indeks < lokasi!.length)
+        lokasi![indeks],
+    ];
     final film = Film(
       id: filmLama?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       judul: pengendaliJudul.text.trim(),
@@ -103,7 +108,7 @@ class _FormFilmState extends State<FormFilm> {
       posterPath: filmLama?.posterPath,
       ulasanPublikId: filmLama?.ulasanPublikId,
       jenisTempat: jenis,
-      indeksLokasi: indeksLokasi,
+      indeksLokasi: lokasiTerpilih.isEmpty ? null : 0,
     );
     setState(() {
       menyimpan = true;
@@ -111,7 +116,7 @@ class _FormFilmState extends State<FormFilm> {
     });
     try {
       Future<void> simpanPribadi() =>
-          controller.simpanFilm(film, lokasi!, baru: filmLama == null);
+          controller.simpanFilm(film, lokasiTerpilih, baru: filmLama == null);
       if (filmLama == null) {
         final bagikan = await showDialog<bool>(
           context: context,
@@ -143,7 +148,7 @@ class _FormFilmState extends State<FormFilm> {
           final berhasil = await bukaBagikanUlasan(
             context,
             film,
-            lokasi!,
+            lokasiTerpilih,
             sebelumPublikasi: () async {
               await simpanPribadi();
               tersimpan = true;

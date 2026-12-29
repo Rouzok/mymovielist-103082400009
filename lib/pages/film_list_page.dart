@@ -225,6 +225,15 @@ class _FilmListPageState extends State<FilmListPage> {
             _ => null,
           },
           menu: milik ? menu(lokal, item, uid, terverifikasi) : null,
+          onKetuk: () => Get.to<void>(
+            () => milik && lokal != null
+                ? FilmDetailPage(idFilm: lokal.id)
+                : DetailUlasanPublik(
+                    ulasan: item,
+                    uid: controller.ulasan.pantauUid(),
+                    simpan: controller.ulasan.simpan,
+                  ),
+          ),
           lihatPeta: bioskop == null
               ? null
               : () => kelola(
